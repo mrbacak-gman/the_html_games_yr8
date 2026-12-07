@@ -29,6 +29,7 @@ button{font:inherit;cursor:pointer}
 .btn.grn{background:var(--grass);color:#08140a}.btn.ghost{background:var(--pan2);color:var(--ink)}.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
 .btn:disabled{filter:grayscale(1);opacity:.5;cursor:not-allowed}
 input,textarea{font:16px ui-monospace,Menlo,Consolas,monospace;background:#0b0f22;color:var(--ink);border:3px solid #000;padding:10px 12px;width:100%;min-height:44px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -541,7 +542,7 @@ function drawScene(){const c=$('#hcv').getContext('2d');sky(c,'#141a3a','#3d4f9a
  for(let i=0;i<4;i++)blk(c,440+i*40-40,240,i===2?4:3,0,0);drawBot(c,452,160,10)}
 
 /* ---------- tabs ---------- */
-function showTab(t){document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));if(t==='badges')renderBadges()}
+function showTab(t){if(t!=='teacher'){$('#tctl').hidden=true;$('#pin').value='';$('#pinMsg').textContent=''}document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));if(t==='badges')renderBadges()}
 
 /* ---------- quiz ---------- */
 let Q=null,pvT=0;const qbox=$('#qbox');
