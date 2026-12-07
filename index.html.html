@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tag Craft Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, rewarding arcade for 12–13 year olds; clear instructions, no clutter
+   IDEA: a blocky pixel world where HTML tags are the blocks you earn and break
+   PICTURE: night-sky landscape with the pupil's own robot; every game is a live canvas
+   COLOUR+TYPE: night navy, grass green, dirt brown, gold accent; Press Start 2P titles, Rubik body
+   LAYOUT: sticky stats bar + tabs, hero world strip, card grids, full-screen quiz and game overlays */
+:root{color-scheme:dark;--sky:#151b38;--pan:#222b52;--pan2:#2e3a6e;--grass:#5fbf3f;--dirt:#8a5a33;--gold:#ffcc33;--ink:#f3f5ff;--mut:#b4bde3;--red:#ff5d5d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.px{font-family:"Press Start 2P",monospace;line-height:1.4}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:max(3vw,14px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.c{justify-content:center}
+.meta{color:var(--mut);font-size:14px;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ic{width:18px;height:18px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border:3px solid #000;background:var(--gold);color:#1a1300;font-weight:800;box-shadow:inset 0 -5px 0 rgba(0,0,0,.25),0 4px 0 #000;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),0 1px 0 #000}
+.btn.grn{background:var(--grass);color:#08140a}.btn.ghost{background:var(--pan2);color:var(--ink)}.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:disabled{filter:grayscale(1);opacity:.5;cursor:not-allowed}
+input,textarea{font:16px ui-monospace,Menlo,Consolas,monospace;background:#0b0f22;color:var(--ink);border:3px solid #000;padding:10px 12px;width:100%;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-gem" viewBox="0 0 16 16"><path d="M4 2h8l3 4-7 8-7-8z" fill="#57e3c1" stroke="#000"/><path d="M1 6h14M6 6l2 8 2-8M4 2l2 4M12 2l-2 4" fill="none" stroke="#0a6b5a"/></symbol>
+<symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="#ffcc33" stroke="#000"/><path d="M8 4v4l3 2" stroke="#000" stroke-width="1.6" fill="none"/></symbol>
+<symbol id="i-star" viewBox="0 0 16 16"><path d="M8 1l2 5h5l-4 3 2 6-5-4-5 4 2-6-4-3h5z" fill="#ffcc33" stroke="#000"/></symbol>
+</svg>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:#0f1430;border-bottom:4px solid #000}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-block:10px}
+.logo{font-size:13px;color:var(--gold);text-shadow:2px 2px 0 #000;margin-right:auto}
+.chip{display:flex;align-items:center;gap:8px;background:var(--pan);border:2px solid #000;box-shadow:inset 0 -3px 0 rgba(0,0,0,.35);padding:5px 10px;font-weight:600;white-space:nowrap;font-size:15px}
+.xpbar{width:70px;height:10px;background:#0b0f22;border:2px solid #000}.xpbar i{display:block;height:100%;background:var(--grass)}
+.mute{background:var(--pan);color:var(--ink);border:2px solid #000;min-height:36px;padding:4px 10px;font-size:14px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
+.tab{background:var(--pan);color:var(--mut);border:2px solid #000;padding:8px 14px;min-height:44px;font-weight:600;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35);white-space:nowrap;flex:none}
+.tab[aria-selected=true]{background:var(--grass);color:#0d1a08}
+</style>
+<header class="top">
+  <div class="wrap bar">
+    <span class="px logo">TAG CRAFT</span>
+    <span class="chip" title="Level"><svg class="ic"><use href="#i-star"/></svg>Lv <b id="sLvl">1</b><span class="xpbar"><i id="sXp" style="width:0"></i></span></span>
+    <span class="chip" title="Gems"><svg class="ic"><use href="#i-gem"/></svg><b id="sGem">0</b></span>
+    <span class="chip" title="Play time banked"><svg class="ic"><use href="#i-clock"/></svg><b id="sTime" class="px" style="font-size:12px">5:00</b></span>
+    <button class="mute" id="mute" aria-pressed="false">Sound on</button>
+  </div>
+  <nav class="wrap tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-tab="arcade">Arcade</button>
+    <button class="tab" role="tab" data-tab="quests">Quests</button>
+    <button class="tab" role="tab" data-tab="badges">Badges</button>
+    <button class="tab" role="tab" data-tab="locker">Locker</button>
+    <button class="tab" role="tab" data-tab="teacher">Teacher</button>
+  </nav>
+</header>
+
+<style>
+.hero{position:relative;min-height:330px;display:flex;align-items:flex-end;border-bottom:6px solid #000;overflow:hidden;background:#1d2550}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 100%;image-rendering:pixelated}
+.hero-in{position:relative;padding-block:26px;width:100%}
+.hcard{background:rgba(11,15,36,.86);border:3px solid #000;padding:20px;max-width:540px;box-shadow:6px 6px 0 rgba(0,0,0,.45);display:grid;gap:12px}
+.hero h1{font-size:clamp(20px,3.6vw,32px);margin:0;color:#fff;text-shadow:3px 3px 0 #000}
+.hero p{margin:0}
+.tl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tl .ic{width:30px;height:30px}
+.bigtime{font-size:clamp(22px,4vw,30px);color:var(--gold)}
+.nf{display:grid;grid-template-columns:minmax(0,1fr) 120px auto;gap:10px;align-items:end}
+.nf label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.nmsg{color:#ff9a9a;font-weight:600;margin:0}
+@media(max-width:480px){.nf{grid-template-columns:1fr 1fr}.nf .btn{grid-column:1/-1}}
+</style>
+<section class="hero">
+  <canvas id="hcv" width="640" height="360" aria-hidden="true"></canvas>
+  <div class="wrap hero-in">
+    <div class="hcard">
+      <h1 class="px">Tag Craft Arcade</h1>
+      <p>Pass HTML quests to earn play time, unlock new games and collect badges. Each game runs for up to 5 minutes, then you'll need to earn more.</p>
+      <div id="heroAct"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+main .wrap{padding-block:26px 70px}
+.view h2{font-family:"Press Start 2P",monospace;font-size:17px;line-height:1.5;margin:0 0 8px}
+.lede{color:var(--mut);margin:0 0 20px;max-width:68ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:20px}
+.card{background:var(--pan);border:3px solid #000;box-shadow:0 6px 0 #000;display:flex;flex-direction:column}
+.thumb{position:relative;border-bottom:3px solid #000}
+.thumb canvas{width:100%;aspect-ratio:16/9;display:block;image-rendering:pixelated}
+.lk{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,10,25,.76);text-align:center;padding:12px;font-weight:600}
+.lk .px{font-size:11px;color:var(--gold);display:block;margin-bottom:8px}
+.card .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{margin:0;font-size:19px}
+.card .bd .btn{margin-top:auto}
+.path{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.qc{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;background:var(--pan);border:3px solid #000;box-shadow:0 6px 0 #000;padding:14px}
+.qnum{width:64px;height:64px;display:grid;place-items:center;font-family:"Press Start 2P",monospace;font-size:20px;border:3px solid #000;background:linear-gradient(var(--grass) 0 32%,var(--dirt) 32%);color:#fff;text-shadow:2px 2px 0 #000}
+.qc.locked{opacity:.62}.qc.locked .qnum{background:#565d7a}
+.qc.done .qnum{background:linear-gradient(var(--gold) 0 32%,#b8860b 32%)}
+.qc h3{margin:0 0 2px;font-size:18px}
+.qc .row{margin-top:10px}
+.stars{display:flex;gap:2px}.stars svg{width:18px;height:18px}.stars .off{opacity:.25;filter:grayscale(1)}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.bdg{background:var(--pan);border:3px solid #000;padding:14px 10px;text-align:center;box-shadow:0 5px 0 #000}
+.bdg b{display:block;font-size:15px}.bdg span{font-size:13px;color:var(--mut)}
+.bic{width:60px;height:68px;margin:0 auto 8px;display:grid;place-items:center;clip-path:polygon(0 0,100% 0,100% 62%,50% 100%,0 62%);font-family:"Press Start 2P",monospace;font-size:14px;color:#1a1300;padding-bottom:14px}
+.bdg.off .bic{background:#454c6b!important;color:#2a2f45}.bdg.off b{color:var(--mut)}
+.rep{display:grid;gap:10px;margin-top:28px;background:var(--pan);border:3px solid #000;padding:16px}
+.rep pre{margin:0;white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#c8f7a8;background:#0b0f22;border:2px solid #000;padding:12px}
+.lock2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:start}
+.panel{background:var(--pan);border:3px solid #000;box-shadow:0 6px 0 #000;padding:16px;display:grid;gap:12px}
+.panel h3{margin:0;font-size:18px}
+#bcv{width:100%;max-width:320px;aspect-ratio:1;display:block;margin:0 auto;image-rendering:pixelated;background:#1d2550;border:3px solid #000}
+.hats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.hat{background:var(--pan2);border:3px solid #000;padding:10px;text-align:center;display:grid;gap:6px}
+.hat canvas{width:64px;height:64px;margin:0 auto;image-rendering:pixelated}
+.code{background:#0b0f22;border:2px solid #000;padding:12px 14px;font:15px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#c8f7a8;overflow-x:auto;white-space:pre;margin:0}
+.tnote{display:grid;gap:8px;max-width:70ch}.tnote p{margin:0}
+</style>
+<main>
+  <div class="wrap">
+    <section class="view" id="v-arcade" hidden>
+      <h2>Arcade</h2>
+      <p class="lede">Each game uses your banked play time and stops after 5 minutes. Pass quests to unlock more games and earn more time.</p>
+      <div class="grid" id="arcade"></div>
+    </section>
+    <section class="view" id="v-quests" hidden>
+      <h2>Quests</h2>
+      <p class="lede">Each quest picks 5 questions at random. Get 4 or more right to pass. Your first pass earns 5:00 of play time and unlocks a game; replays earn 3:00. You can bank up to 10:00.</p>
+      <div class="path" id="quests"></div>
+    </section>
+    <section class="view" id="v-badges" hidden>
+      <h2>Badges</h2>
+      <p class="lede" id="bcount"></p>
+      <div class="bgrid" id="badges"></div>
+      <div class="rep">
+        <h3 style="margin:0">My progress report</h3>
+        <p class="meta">Copy this and post it to your teacher on Teams when asked.</p>
+        <pre id="rep"></pre>
+        <div class="row"><button class="btn sm" id="copyRep">Copy report</button><span class="meta" id="copyMsg"></span></div>
+      </div>
+    </section>
+    <section class="view" id="v-locker" hidden>
+      <h2>Locker</h2>
+      <p class="lede">Spend gems on hats and recolour your bot with real CSS colours.</p>
+      <div class="lock2">
+        <div class="panel"><canvas id="bcv" width="160" height="160" aria-label="Your robot"></canvas><p class="meta" style="text-align:center" id="botName"></p></div>
+        <div class="panel"><h3>Hat shop</h3><div class="hats" id="hats"></div></div>
+        <div class="panel" id="skinLab"></div>
+      </div>
+    </section>
+    <section class="view" id="v-teacher" hidden>
+      <h2>Teacher</h2>
+      <div class="tnote">
+        <p>Progress saves in this browser on this device only. If pupils switch computers they start again, so ask them to copy their progress report from the Badges tab.</p>
+        <p>Quest order: Tag Basics, Page Structure, Links &amp; Images, Lists &amp; Tables, CSS Basics, Classes &amp; Boxes, then a Boss quest where every question is a live coding task.</p>
+      </div>
+      <div class="panel" style="margin-top:20px;max-width:560px">
+        <form id="pinF" class="row"><label for="pin" style="width:100%">Teacher PIN</label><input id="pin" type="password" autocomplete="off" style="flex:1 1 160px;width:auto"><button class="btn sm">Unlock</button></form>
+        <p class="meta" id="pinMsg"></p>
+        <div id="tctl" class="row" hidden>
+          <button class="btn sm grn" id="tAll">Unlock all games and quests</button>
+          <button class="btn sm" id="tTime">Add 5:00 play time</button>
+          <button class="btn sm ghost" id="tReset">Reset this device</button>
+          <button class="btn sm ghost" id="tTest">Send test row to sheet</button>
+        </div>
+        <p class="meta" id="logSt"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;background:rgba(5,7,18,.9);display:grid;place-items:center;padding:12px;overflow:auto}
+.ov[hidden]{display:none}
+.qbox{width:min(880px,100%);background:var(--pan);border:4px solid #000;box-shadow:8px 8px 0 #000;padding:clamp(16px,3vw,28px);max-height:calc(100vh - 24px);overflow:auto}
+.qhead{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.qn{font-size:12px;color:var(--gold)}
+.x{background:var(--pan2);color:#fff;border:3px solid #000;width:44px;height:44px;flex:none}
+.pips{display:flex;gap:6px;margin:14px 0}.pips i{flex:1;height:10px;background:#0b0f22;border:2px solid #000}.pips i.on{background:var(--gold)}.pips i.ok{background:var(--grass)}.pips i.no{background:var(--red)}
+.qq{font-size:clamp(18px,2.4vw,22px);font-weight:600;margin:0 0 12px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin-top:14px}
+.opt{text-align:left;min-height:52px;padding:12px 14px;background:var(--pan2);color:var(--ink);border:3px solid #000;font:600 16px ui-monospace,Menlo,Consolas,monospace;box-shadow:0 4px 0 #000}
+.opt.right{background:#2f7a2a}.opt.wrong{background:#8a2a2a}.opt:disabled{cursor:default}
+.fillf{display:grid;gap:8px;margin-top:14px}.fillf input{flex:1 1 200px;width:auto}
+.build{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:14px 0 12px}
+.build label,.build .lab{display:block;font-weight:600;margin-bottom:6px}
+textarea{min-height:210px;resize:vertical;color:#c8f7a8;line-height:1.5}
+iframe{width:100%;height:210px;background:#fff;border:3px solid #000;display:block}
+.fb .good,.fb .bad{border:3px solid #000;padding:12px 14px;margin:14px 0}
+.fb .good{background:#1f4d1c}.fb .bad{background:#5a1f1f}
+.fb code{background:#0b0f22;padding:1px 6px}
+.res{text-align:center;display:grid;gap:12px;justify-items:center}
+.res .big{font-size:clamp(34px,7vw,52px);color:var(--gold);text-shadow:4px 4px 0 #000}
+.res ul{list-style:none;padding:0;margin:0;display:grid;gap:6px;font-weight:600}
+</style>
+<div class="ov" id="qov" hidden role="dialog" aria-modal="true" aria-label="Quest"><div class="qbox" id="qbox"></div></div>
+
+<style>
+.gbox{width:min(980px,100%,calc((100vh - 200px)*16/9));min-width:min(300px,100%);display:flex;flex-direction:column;gap:10px}
+.ghud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--pan);border:3px solid #000;padding:8px 12px}
+.ghud .px{font-size:11px;color:var(--gold);margin-right:auto}
+.gstage{position:relative;border:4px solid #000;box-shadow:6px 6px 0 #000;background:#000}
+#gcv{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+.gover{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,10,25,.8);text-align:center;padding:16px}
+.gover[hidden]{display:none}
+.gover p{margin:0 0 10px}
+.pad{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.pad button{width:64px;height:56px;font-size:22px;background:var(--pan2);color:#fff;border:3px solid #000;box-shadow:0 4px 0 #000;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad .act{width:auto;padding:0 30px;font-family:"Press Start 2P",monospace;font-size:12px;background:var(--gold);color:#1a1300}
+.ghelp{text-align:center;color:var(--mut);font-size:14px;margin:0}
+#toasts{position:fixed;right:14px;bottom:14px;z-index:90;display:grid;gap:8px;max-width:min(360px,calc(100vw - 28px))}
+.toast{background:var(--gold);color:#1a1300;border:3px solid #000;box-shadow:4px 4px 0 #000;padding:10px 14px;font-weight:800;animation:pop .3s}
+.toast.b{background:#57e3c1}
+@keyframes pop{from{transform:translateY(20px);opacity:0}}
+</style>
+<div class="ov" id="gov" hidden role="dialog" aria-modal="true" aria-label="Game">
+  <div class="gbox">
+    <div class="ghud"><span class="px" id="gname">Game</span><span>Score <b id="gscore">0</b></span><span>Time <b id="gtime" class="px" style="font-size:12px;color:var(--gold)">5:00</b></span><button class="btn sm ghost" id="gexit">Exit</button></div>
+    <div class="gstage"><canvas id="gcv" width="640" height="360"></canvas><div id="gover" class="gover" hidden></div></div>
+    <div class="pad" id="pad"></div>
+    <p class="ghelp" id="ghelp"></p>
+  </div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+/* ===== TEACHER SETTINGS ===== */
+const LOG_URL='https://script.google.com/macros/s/AKfycbzDEc537n5aaqDI3OxV_B_rvCnPIj4rbe4IWBO_rn_VqRjtQD-bgOzlb1kNpawKnW6N-Q/exec';                 // paste your Google Apps Script web app URL here (ends in /exec)
+const GROUPS=['8A','8B','8C','8D']; // suggestions shown in the Group box; pupils can still type their own
+const PIN='BHS8';                 // teacher PIN for the Teacher tab
+/* ============================ */
+const KEY='tagcraft-v1', SESSION=300, CAP=600, W=640, H=360;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+const css=(w,el,p)=>el?w.getComputedStyle(el)[p]:'';
+
+const def=()=>({name:'',group:'',queue:[],xp:0,gems:0,time:300,quests:{},hi:{},badges:{},streak:0,hat:'',owned:[],skin:'#4fb3ff',all:false,mute:false});
+let S=def();
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(def(),JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+let AC=null;
+function beep(f=440,d=.08,type='square'){if(S.mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=.05;g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+
+/* ---------- question bank ---------- */
+const mc=(q,o,e,code)=>({t:'mc',q,o,e,code});
+const fill=(q,code,a,e)=>({t:'fill',q,code,a,e});
+const bd=(q,start,check,hint,e)=>({t:'build',q,start,check,hint,e});
+const QUESTS=[
+{n:1,title:'Tag Basics',topics:'Headings, paragraphs, opening and closing tags',pool:[
+ mc('What does HTML stand for?',['HyperText Markup Language','High Tech Modern Language','Hyperlink Text Making Language','Home Tool Markup Language'],'HTML stands for HyperText Markup Language. It describes the structure of a web page.'),
+ mc('Which tag makes the biggest heading?',['<h1>','<h6>','<head>','<heading>'],'<h1> is the biggest heading and <h6> is the smallest. <head> is something different.'),
+ mc('Which tag makes a paragraph?',['<p>','<para>','<text>','<pg>'],'<p> is short for paragraph.'),
+ mc('Which of these is a correct closing tag?',['</h1>','<h1/>','<\\h1>','<close h1>'],'A closing tag has a forward slash before the tag name: </h1>.'),
+ mc('Which tag adds a line break?',['<br>','<break>','<lb>','<newline>'],'<br> is an empty tag, so it has no closing tag.'),
+ mc('HTML tags are written inside…',['angle brackets < >','curly brackets { }','round brackets ( )','square brackets [ ]'],'Tags always go inside < and >. Curly brackets are used in CSS.'),
+ fill('Fill the gap to close the paragraph.','<p>I love games<___>',['/p'],'A closing tag is the tag name with a / in front: </p>.'),
+ fill('Fill the gap so this is a main heading.','<___>Welcome!</h1>',['h1'],'The opening tag must match the closing tag: <h1> … </h1>.'),
+ bd('Write an <h1> heading that says: My Game','',(d)=>{const h=d.querySelector('h1');return !!h&&norm(h.textContent)==='my game'},'Type <h1>, then My Game, then </h1>.','Opening tag, content, closing tag. That pattern is the whole of HTML!'),
+ bd('Write a paragraph that contains the word robot.','',(d)=>[...d.querySelectorAll('p')].some(p=>/robot/i.test(p.textContent)),'Start with <p> and end with </p>. Put your sentence in between.','Paragraphs are for normal sentences of text.')
+]},
+{n:2,title:'Page Structure',topics:'html, head, body, title, nesting',pool:[
+ mc('Which tag wraps around the whole page?',['<html>','<body>','<page>','<main>'],'Everything goes inside <html> … </html>.'),
+ mc('Where does the content you can SEE go?',['Inside <body>','Inside <head>','Inside <title>','Before <html>'],'Visible content lives in the body. The head holds information about the page.'),
+ mc('Which tag sets the text on the browser tab?',['<title>','<tab>','<h1>','<name>'],'<title> goes inside <head> and appears on the browser tab.'),
+ mc('What should be the very first line of an HTML5 page?',['<!DOCTYPE html>','<html>','<head>','<start>'],'The doctype tells the browser this is an HTML5 document.'),
+ mc('Which line has a mistake?',['Line 3','Line 2','Line 4','Line 1'],'Line 3 opens <h1> but closes with </h2>. Opening and closing tags must match.','1  <body>\n2    <p>Hi there</p>\n3    <h1>My site</h2>\n4  </body>'),
+ mc('Which one is nested correctly?',['<p><b>Hi</b></p>','<p><b>Hi</p></b>','<b><p>Hi</b></p>','<p>Hi<b></p></b>'],'Close tags in reverse order: the last tag you opened is the first one you close.'),
+ mc('What goes inside <head>?',['Information about the page, like its title','The main heading','All the pictures','The footer'],'The head holds info for the browser, like the title and CSS. It is not shown on the page.'),
+ fill('Fill the gap so the tab says My Page.','<___>My Page</title>',['title'],'<title> … </title> sets the tab text.'),
+ bd('Write a page skeleton with <html>, <head>, <title> and <body>. Give it any title.','',(d,w,raw)=>/<html[\s>]/i.test(raw)&&/<head[\s>]/i.test(raw)&&/<title>[^<]+<\/title>/i.test(raw)&&/<body[\s>]/i.test(raw)&&/<\/body>/i.test(raw)&&/<\/head>/i.test(raw)&&/<\/html>/i.test(raw),'Order: <html> <head> <title>…</title> </head> <body> </body> </html>','Every web page uses this same skeleton.')
+]},
+{n:3,title:'Links & Images',topics:'a, href, img, src, alt',pool:[
+ mc('Which tag makes a link?',['<a>','<link>','<href>','<url>'],'<a> stands for anchor. It makes clickable links.'),
+ mc('Which attribute holds the web address in a link?',['href','src','link','url'],'href means hypertext reference: <a href="…">.'),
+ mc('Which attribute tells <img> which picture to show?',['src','href','pic','file'],'src is short for source: <img src="cat.png">.'),
+ mc('Why do we add alt text to images?',['It describes the image for screen readers and if it fails to load','It makes the image bigger','It adds a border','It makes the image a link'],'alt text helps blind users and shows if the picture cannot load.'),
+ mc('How do you make a link open in a new tab?',['target="_blank"','new="tab"','open="new"','tab="_new"'],'target="_blank" opens the link in a new tab.'),
+ mc('Which image tag is correct?',['<img src="dog.png" alt="A dog">','<img>dog.png</img>','<image src=dog.png>','<img href="dog.png">'],'<img> is an empty tag with src and alt attributes.'),
+ fill('Fill the gap to finish the link.','<a ___="https://bbc.co.uk">BBC</a>',['href'],'Links use href for the address.'),
+ fill('Fill the gap to show the picture.','<img ___="cat.png" alt="A cat">',['src'],'Images use src for the file name.'),
+ bd('Make a link to https://example.com that says Click me','',(d)=>[...d.querySelectorAll('a[href]')].some(a=>/example\.com/i.test(a.getAttribute('href'))&&norm(a.textContent)==='click me'),'<a href="https://example.com">Click me</a>','The text between the tags is what people click on.'),
+ bd('Add an image with src "logo.png" and some alt text.','',(d)=>{const i=d.querySelector('img[src="logo.png"]');return !!i&&norm(i.getAttribute('alt')).length>0},'<img src="logo.png" alt="Our logo">','The picture will look broken in the preview because logo.png does not exist, but the alt text shows instead. That is why alt matters!')
+]},
+{n:4,title:'Lists & Tables',topics:'ul, ol, li, table, tr, td, th',pool:[
+ mc('Which tag makes a bullet point list?',['<ul>','<ol>','<li>','<list>'],'ul = unordered list, which shows bullet points.'),
+ mc('Which tag makes a numbered list?',['<ol>','<ul>','<nl>','<num>'],'ol = ordered list, which shows numbers.'),
+ mc('Which tag is used for each item in a list?',['<li>','<item>','<it>','<td>'],'li = list item. It goes inside <ul> or <ol>.'),
+ mc('Which tag makes a row in a table?',['<tr>','<td>','<row>','<th>'],'tr = table row.'),
+ mc('Which tag makes a normal cell in a table?',['<td>','<tr>','<cell>','<tc>'],'td = table data.'),
+ mc('Which tag makes a bold heading cell in a table?',['<th>','<td>','<thead>','<h1>'],'th = table header cell.'),
+ mc('What will this show?',['1. Wake up  2. Code','• Wake up  • Code','Wake up Code','A table'],'<ol> makes a numbered list.','<ol>\n  <li>Wake up</li>\n  <li>Code</li>\n</ol>'),
+ fill('Fill the gap to add a list item.','<ul>\n  <___>Apples</li>\n</ul>',['li'],'Each item is <li> … </li>.'),
+ bd('Make a bullet list (<ul>) with 3 items.','',(d)=>[...d.querySelectorAll('ul')].some(u=>u.querySelectorAll('li').length>=3),'<ul> then three <li>…</li> lines, then </ul>.','ul + li is used for menus on almost every website.'),
+ bd('Make a table with one row containing two cells.','',(d)=>[...d.querySelectorAll('tr')].some(r=>r.querySelectorAll('td,th').length>=2),'<table><tr><td>A</td><td>B</td></tr></table>','Tables are built row by row, with cells inside each row.')
+]},
+{n:5,title:'CSS Basics',topics:'selectors, color, background-color, font-size',pool:[
+ mc('What does CSS stand for?',['Cascading Style Sheets','Computer Style Sheets','Creative Style System','Colourful Sheet Styles'],'CSS = Cascading Style Sheets. It controls how HTML looks.'),
+ mc('Which property changes the text colour?',['color','text-color','font-color','colour'],'In CSS it is spelt the American way: color.'),
+ mc('Which property changes the background colour?',['background-color','bg-color','back-color','color-background'],'background-color sets the colour behind an element.'),
+ mc('Which line of CSS is written correctly?',['h1 { color: red; }','h1 ( color = red )','h1 { color red }','<h1 color: red>'],'selector { property: value; } with a colon and a semicolon.'),
+ mc('Which property makes text bigger?',['font-size','text-size','size','font-big'],'font-size: 30px; for example.'),
+ mc('Where can you put CSS inside an HTML page?',['Inside a <style> tag','Inside a <css> tag','Inside a <script> tag','Inside the <title> tag'],'<style> … </style>, usually inside <head>.'),
+ mc('What does this CSS do?',['Makes the page background black','Makes all text black','Adds a black border','Nothing'],'body is the selector, so the whole page background turns black.','body { background-color: black; }'),
+ mc('Which is a valid colour value?',['#ff0000','#red','ff0000;','colour(red)'],'Hex colours start with # followed by 6 characters.'),
+ fill('Fill the gap to make the paragraph text blue.','p { ___: blue; }',['color'],'color changes the text colour.'),
+ bd('Make the h1 red using CSS.','<style>\n  h1 {  }\n</style>\n<h1>Danger zone</h1>',(d,w)=>css(w,d.querySelector('h1'),'color')==='rgb(255, 0, 0)','Inside the curly brackets type: color: red;','You just styled HTML with CSS!'),
+ bd('Make the page background black.','<style>\n  body {  }\n</style>\n<p>Night mode</p>',(d,w)=>css(w,d.body,'backgroundColor')==='rgb(0, 0, 0)','Inside body { } type: background-color: black;','The text may vanish because it is black too. Try adding color: white; as well.')
+]},
+{n:6,title:'Classes & Boxes',topics:'class, id, margin, padding, border',pool:[
+ mc('How do you select class="hero" in CSS?',['.hero','#hero','hero','*hero'],'A dot selects a class.'),
+ mc('How do you select id="top" in CSS?',['#top','.top','top','@top'],'A hash # selects an id.'),
+ mc('Which property adds space INSIDE the border?',['padding','margin','spacing','gap-inside'],'Padding is inside the border; margin is outside it.'),
+ mc('Which property adds space OUTSIDE the border?',['margin','padding','outline','space'],'Margin pushes other elements away.'),
+ mc('Which CSS adds a border?',['border: 2px solid black;','border = 2px black','line: 2px;','border(2px)'],'border: width style colour;'),
+ mc('How many elements on a page should share the same id?',['Only one','Up to three','As many as you like','None'],'An id is unique. Use a class for groups of elements.'),
+ mc('Which property makes corners round?',['border-radius','corner','round','border-curve'],'border-radius: 10px; rounds the corners.'),
+ mc('What does text-align: center; do?',['Centres the text','Makes text bold','Moves the box to the middle of the screen','Makes text bigger'],'text-align controls the line up of text inside an element.'),
+ fill('Fill the gap to give this paragraph a class.','<p ___="warning">Careful!</p>',['class'],'class="…" lets CSS style a group of elements.'),
+ bd('Give the div with class "box" a padding of 20px.','<style>\n\n</style>\n<div class="box">I am a box</div>',(d,w)=>css(w,d.querySelector('.box'),'paddingTop')==='20px','.box { padding: 20px; }','Classes start with a dot in CSS.'),
+ bd('Make the paragraph with id="intro" have a font-size of 24px.','<style>\n\n</style>\n<p id="intro">Hello!</p>',(d,w)=>css(w,d.querySelector('#intro'),'fontSize')==='24px','#intro { font-size: 24px; }','Ids start with # in CSS.')
+]},
+{n:7,title:'Boss: Code Builder',topics:'Every question is a live coding task',boss:true,pool:[
+ bd('Write an h1 that says Tag Champion with a paragraph underneath it.','',(d)=>{const h=d.querySelector('h1'),p=d.querySelector('p');return !!h&&norm(h.textContent)==='tag champion'&&!!p&&norm(p.textContent).length>0},'<h1>Tag Champion</h1> then <p>…</p>','Boss move one complete.'),
+ bd('Make a link to https://example.com that says Play','',(d)=>[...d.querySelectorAll('a[href]')].some(a=>/example\.com/i.test(a.getAttribute('href'))&&norm(a.textContent)==='play'),'<a href="https://example.com">Play</a>','Links connect the whole web.'),
+ bd('Make a numbered list with 3 items.','',(d)=>[...d.querySelectorAll('ol')].some(o=>o.querySelectorAll('li').length>=3),'<ol> with three <li> items inside.','Numbered lists are perfect for steps and rankings.'),
+ bd('Add an image with src "bot.png" and alt text "Robot".','',(d)=>{const i=d.querySelector('img[src="bot.png"]');return !!i&&norm(i.getAttribute('alt'))==='robot'},'<img src="bot.png" alt="Robot">','Images need both src and alt.'),
+ bd('Make a <button> with class "big" and give it a font-size of 30px using CSS.','<style>\n\n</style>\n',(d,w)=>css(w,d.querySelector('button.big'),'fontSize')==='30px','<button class="big">Go</button> and .big { font-size: 30px; }','HTML and CSS working together.'),
+ bd('Make a div with id="score" containing 100, coloured blue.','<style>\n\n</style>\n',(d,w)=>{const e=d.querySelector('#score');return !!e&&norm(e.textContent)==='100'&&css(w,e,'color')==='rgb(0, 0, 255)'},'<div id="score">100</div> and #score { color: blue; }','Ids are perfect for one special element, like a score.')
+]}
+];
+
+/* ---------- badges ---------- */
+const BADGES=[
+['hello','Hello World','Pass your first quest','#5fbf3f','HI'],
+['flaw','Flawless','Score 5/5 on a quest','#ffcc33','5'],
+['fire','On Fire','10 correct in a row','#ff8a3d','10'],
+['build','Builder','Pass a live code task','#4fb3ff','<>'],
+['style','Style Master','Pass CSS Basics','#e267ff','{}'],
+['box','Box Boss','Pass Classes & Boxes','#ff6f9f','#'],
+['champ','Tag Champion','Beat the Boss quest','#ffd700','★'],
+['jump','Byte Jumper','Score 25 in Byte Jump','#9be15d','J'],
+['flap','Wing It','Pass 10 walls in Flappy Bot','#7fd6ff','F'],
+['catch','Sharp Eyes','Catch 20 tags in Tag Catcher','#ffa94d','C'],
+['hop','Road Warrior','Score 30 in Road Hop','#c7cdee','R'],
+['mine','Deep Digger','Dig 30 blocks deep','#c48a55','M'],
+['break','Wall Smasher','Clear a wall in Div Breaker','#ff5d5d','B'],
+['all','Collector','Unlock every game','#57e3c1','6'],
+['skin','Fashion Bot','Recolour your bot with CSS','#f78fb3','Aa'],
+['shop','Hat Trick','Buy a hat','#ffe066','^'],
+['lvl5','Rising Star','Reach level 5','#b9a7ff','L5']
+];
+
+/* ---------- sprites ---------- */
+const BOT=["...AA...",".XXXXXX.","XXWXXWXX","XXBXXBXX","XXXXXXXX",".XKKKKX.",".XXXXXX.",".X....X."];
+const HATS={
+ cap:{n:'Block Cap',cost:15,r:["...RR...","..RRRR..",".RRRRRRR"],c:{R:'#ff5d5d'}},
+ party:{n:'Party Hat',cost:30,r:["...YY...","..PPPP..",".PYPPYP."],c:{P:'#ff6fb5',Y:'#ffe066'}},
+ crown:{n:'Crown',cost:60,r:[".Y.YY.Y.",".YYYYYY.",".YRYYBY."],c:{Y:'#ffcc33',R:'#ff5d5d',B:'#4fb3ff'}},
+ wizard:{n:'Wizard Hat',cost:100,r:["...PP...","..PSPP..","PPPPPPPP"],c:{P:'#8e5cff',S:'#ffe066'}}
+};
+function drawHat(c,x,y,s,h){const H=HATS[h];if(!H)return;H.r.forEach((r,j)=>{for(let i=0;i<8;i++){const ch=r[i];if(ch!=='.'){c.fillStyle=H.c[ch];c.fillRect(x+i*s,y+(j-3)*s,s,s)}}})}
+function drawBot(c,x,y,s,skin,hat){skin=skin||S.skin;hat=hat===undefined?S.hat:hat;const col={A:'#ffcc33',X:skin,W:'#fff',B:'#111',K:'#1b2140'};x=Math.round(x);y=Math.round(y);BOT.forEach((r,j)=>{for(let i=0;i<8;i++){const ch=r[i];if(ch!=='.'){c.fillStyle=col[ch];c.fillRect(x+i*s,y+j*s,s,s)}}});if(hat)drawHat(c,x,y,s,hat)}
+const STARS=Array.from({length:46},()=>[Math.random()*W,Math.random()*H*.6,Math.random()<.3?3:2]);
+function sky(c,a='#1a2148',b='#3b4a8f'){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,a);g.addColorStop(1,b);c.fillStyle=g;c.fillRect(0,0,W,H);c.fillStyle='rgba(255,255,255,.7)';STARS.forEach(([x,y,s])=>c.fillRect(x,y,s,s))}
+function ground(c,y,off){for(let x=-off;x<W;x+=32){c.fillStyle='#5fbf3f';c.fillRect(x,y,32,8);c.fillStyle='#8a5a33';c.fillRect(x,y+8,32,H-y-8);c.fillStyle='#3f8f2a';c.fillRect(x,y+8,32,3);c.fillStyle='#6b4224';c.fillRect(x+6,y+18,4,4);c.fillRect(x+20,y+32,4,4);c.fillStyle='rgba(0,0,0,.2)';c.fillRect(x+31,y,1,H-y)}}
+function txt(c,s,x,y,sz=12,col='#fff',al='left'){c.font=sz+'px "Press Start 2P", monospace';c.textAlign=al;c.textBaseline='top';c.fillStyle='#000';c.fillText(s,x+2,y+2);c.fillStyle=col;c.fillText(s,x,y)}
+function mono(c,s,x,y,sz,col,al='center'){c.font='bold '+sz+'px ui-monospace, Menlo, Consolas, monospace';c.textAlign=al;c.textBaseline='middle';c.fillStyle=col;c.fillText(s,x,y)}
+function startMsg(c,s){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(0,H/2-28,W,56);txt(c,s,W/2,H/2-8,14,'#ffcc33','center')}
+
+/* ---------- games ---------- */
+function mkJump(){const GR=300;const g={score:0,over:false,started:false,t:0,y:0,vy:0,obs:[],spd:280,next:.6,
+ update(dt,I){if(I.tap){if(!g.started)g.started=true;if(g.y===0){g.vy=-640;beep(520,.05)}}if(!g.started)return;g.t+=dt;g.spd+=dt*6;
+  g.vy+=1900*dt;g.y+=g.vy*dt;if(g.y>0){g.y=0;g.vy=0}
+  g.next-=dt;if(g.next<=0){const fly=g.score>8&&Math.random()<.25;g.obs.push({x:W+10,w:fly?34:22+(Math.random()*20|0),h:fly?20:24+(Math.random()*30|0),fly});g.next=Math.max(.55,.85+Math.random()*.9-g.score*.01)}
+  for(const o of g.obs){o.x-=g.spd*dt;if(!o.p&&o.x+o.w<80){o.p=1;g.score++;beep(880,.03)}}
+  g.obs=g.obs.filter(o=>o.x>-60);
+  const bx=84,bw=24,by=GR-32+g.y+2,bh=28;
+  for(const o of g.obs){const oy=o.fly?GR-o.h-46:GR-o.h;if(bx<o.x+o.w&&bx+bw>o.x&&by<oy+o.h&&by+bh>oy){g.over=true;beep(160,.3)}}},
+ draw(c){sky(c);c.fillStyle='#2a356b';for(let i=0;i<6;i++){const hx=((i*140-(g.t*40))%(W+140)+W+140)%(W+140)-140;c.fillRect(hx,220,120,80);c.fillRect(hx+30,190,60,30)}
+  ground(c,GR,(g.t*g.spd)%32);
+  for(const o of g.obs){const oy=o.fly?GR-o.h-46:GR-o.h;c.fillStyle=o.fly?'#c0392b':'#8e44ad';c.fillRect(o.x,oy,o.w,o.h);c.fillStyle='#000';c.fillRect(o.x,oy,o.w,3);c.fillStyle='#fff';c.fillRect(o.x+4,oy+6,6,6);c.fillRect(o.x+o.w-10,oy+6,6,6);c.fillStyle='#ff3';c.fillRect(o.x+6,oy+8,2,2);c.fillRect(o.x+o.w-8,oy+8,2,2);if(!o.fly){c.fillStyle='#4a1d5e';c.fillRect(o.x+2,oy+o.h-4,4,4);c.fillRect(o.x+o.w-6,oy+o.h-4,4,4)}}
+  drawBot(c,80,GR-32+g.y,4);txt(c,'SCORE '+g.score,W-16,14,12,'#fff','right');if(!g.started)startMsg(c,'SPACE / TAP TO JUMP')}};return g}
+
+function mkFlap(){const GAP=130,PW=56,SP=170,GR=H-24;const g={score:0,over:false,started:false,t:0,y:150,vy:0,pipes:[],next:.4,
+ update(dt,I){g.t+=dt;if(I.tap){g.started=true;g.vy=-400;beep(600,.04)}if(!g.started)return;g.vy+=1300*dt;g.y+=g.vy*dt;
+  g.next-=dt;if(g.next<=0){g.next=1.55;g.pipes.push({x:W+10,gy:90+Math.random()*(GR-180)})}
+  for(const p of g.pipes){p.x-=SP*dt;if(!p.p&&p.x+PW<140){p.p=1;g.score++;beep(900,.04)}}
+  g.pipes=g.pipes.filter(p=>p.x>-PW-10);
+  const bx=144,by=g.y+3,bw=24,bh=26;if(g.y<-10||by+bh>GR)g.over=true;
+  for(const p of g.pipes)if(bx<p.x+PW&&bx+bw>p.x&&(by<p.gy-GAP/2||by+bh>p.gy+GAP/2))g.over=true;
+  if(g.over)beep(150,.3)},
+ draw(c){sky(c,'#22306a','#5a78c9');
+  for(const p of g.pipes){const t=p.gy-GAP/2,b=p.gy+GAP/2;for(const [y0,y1] of [[0,t],[b,GR]]){c.fillStyle='#7c8494';c.fillRect(p.x,y0,PW,y1-y0);c.fillStyle='#5c6270';for(let yy=y0;yy<y1;yy+=28)c.fillRect(p.x,yy,PW,3);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(p.x,y0,5,y1-y0)}
+   c.fillStyle='#5fbf3f';c.fillRect(p.x-4,t-20,PW+8,20);c.fillRect(p.x-4,b,PW+8,20);mono(c,'<div>',p.x+PW/2,t-10,12,'#0d1a08');mono(c,'</div>',p.x+PW/2,b+10,12,'#0d1a08')}
+  ground(c,GR,(g.t*SP)%32);drawBot(c,140,g.y,4);txt(c,'SCORE '+g.score,W-16,14,12,'#fff','right');if(!g.started)startMsg(c,'SPACE / TAP TO FLAP')}};return g}
+
+const GOOD=['<p>','</p>','<h1>','</h1>','<br>','<img>','<a>','</a>','<ul>','<li>','<body>','</html>','<div>','<title>','<table>','<td>','<ol>','<head>','</li>','<tr>'];
+const BAD=[['<p','missing >'],['<h7>','there is no h7'],['</ div>','no space after /'],['<imge>','spelt wrong'],['<<a>','double <'],['p>','missing <'],['<lii>','spelt wrong'],['<bdy>','spelt wrong'],['<\\p>','wrong slash'],['<titel>','spelt wrong'],['<tabel>','spelt wrong'],['(div)','wrong brackets'],['<h0>','there is no h0'],['{p}','wrong brackets'],['</br/>','not valid'],['<hed>','spelt wrong']];
+function mkCatch(){const CY=H-56;const g={score:0,over:false,t:0,lives:3,x:W/2,items:[],next:.6,pops:[],
+ update(dt,I){g.t+=dt;if(I.keys.L){g.x-=380*dt;I.px=null}if(I.keys.R){g.x+=380*dt;I.px=null}if(I.px!=null)g.x+=(I.px-g.x)*Math.min(1,dt*12);g.x=Math.max(45,Math.min(W-45,g.x));
+  g.next-=dt;if(g.next<=0){g.next=Math.max(.5,1.15-g.score*.02);const good=Math.random()<.55;let s,why='';if(good)s=pick(GOOD);else{const b=pick(BAD);s=b[0];why=b[1]}g.items.push({x:50+Math.random()*(W-100),y:-30,s,good,why,v:80+g.score*3+Math.random()*30})}
+  for(const it of g.items){it.y+=it.v*dt;if(!it.done&&it.y+14>=CY&&it.y<CY+20&&Math.abs(it.x-g.x)<62){it.done=1;if(it.good){g.score++;beep(880,.05);g.pops.push({x:it.x,y:CY-30,t:.9,s:'+1',c:'#9be15d'})}else{g.lives--;beep(150,.25);g.pops.push({x:it.x,y:CY-30,t:1.8,s:it.s+'  '+it.why,c:'#ff8080'});if(g.lives<=0)g.over=true}}}
+  g.items=g.items.filter(i=>!i.done&&i.y<H+20);g.pops.forEach(p=>{p.t-=dt;p.y-=28*dt});g.pops=g.pops.filter(p=>p.t>0)},
+ draw(c){sky(c,'#1a2148','#2d3a78');ground(c,H-24,0);
+  for(const it of g.items){c.font='bold 18px ui-monospace, Menlo, Consolas, monospace';const w=c.measureText(it.s).width+20;c.fillStyle='#000';c.fillRect(it.x-w/2+3,it.y-14+3,w,28);c.fillStyle='#e9ecff';c.fillRect(it.x-w/2,it.y-14,w,28);mono(c,it.s,it.x,it.y+1,18,'#1a2148')}
+  c.fillStyle='#ffcc33';c.fillRect(g.x-60,CY,120,16);c.fillStyle='#000';c.fillRect(g.x-60,CY+16,120,4);c.fillStyle='#333';c.fillRect(g.x-48,CY+20,14,6);c.fillRect(g.x+34,CY+20,14,6);
+  drawBot(c,g.x-12,CY-24,3);
+  for(const p of g.pops){c.font='bold 16px Rubik, sans-serif';c.textAlign='center';c.fillStyle='#000';c.fillText(p.s,p.x+2,p.y+2);c.fillStyle=p.c;c.fillText(p.s,p.x,p.y)}
+  txt(c,'CAUGHT '+g.score,16,14,12);for(let i=0;i<3;i++){c.fillStyle=i<g.lives?'#ff5d5d':'#444';c.fillRect(W-30-i*26,12,18,16)}}};return g}
+
+function mkHop(){const C=40;const g={score:0,over:false,t:0,level:1,x:7,y:8,minY:8,lanes:[],gems:0};
+ function build(){g.lanes=[];for(let r=0;r<9;r++){if(r===0||r===8){g.lanes.push({type:'safe'});continue}
+  if(Math.random()<.32){const gm=new Set();if(Math.random()<.65)gm.add(Math.random()*16|0);g.lanes.push({type:'grass',gems:gm});continue}
+  const dir=Math.random()<.5?1:-1,spd=(60+Math.random()*70)*(1+(g.level-1)*.15),cars=[];let x=Math.random()*150;const n=2+(Math.random()*2|0);
+  for(let k=0;k<n;k++){const w=60+(Math.random()*50|0);cars.push({x,w,col:pick(['#ff5d5d','#4fb3ff','#ffcc33','#e267ff','#57e3c1'])});x+=w+150+Math.random()*120}
+  g.lanes.push({type:'road',dir,spd,cars})}}
+ build();
+ g.update=(dt,I)=>{g.t+=dt;const m=I.q.shift();if(m){let nx=g.x,ny=g.y;if(m==='L')nx--;if(m==='R')nx++;if(m==='U')ny--;if(m==='D')ny++;
+  if(nx>=0&&nx<16&&ny>=0&&ny<=8){g.x=nx;g.y=ny;beep(500,.03);if(ny<g.minY){g.minY=ny;g.score++}const L=g.lanes[ny];if(L.type==='grass'&&L.gems.has(nx)){L.gems.delete(nx);g.gems++;g.score+=2;beep(990,.08)}
+   if(ny===0){g.score+=5;g.level++;build();g.y=8;g.minY=8;g.x=7;beep(1200,.12)}}}
+  for(const L of g.lanes)if(L.type==='road'){const span=W+320;for(const c of L.cars){c.x+=L.dir*L.spd*dt;if(L.dir>0&&c.x>W+20)c.x-=span;if(L.dir<0&&c.x+c.w<-20)c.x+=span}}
+  const L=g.lanes[g.y];if(L.type==='road'){const px=g.x*C+8;for(const c of L.cars)if(c.x<px+24&&c.x+c.w>px){g.over=true;beep(140,.4)}}};
+ g.draw=c=>{g.lanes.forEach((L,r)=>{const y=r*C;if(L.type==='road'){c.fillStyle='#3a3f55';c.fillRect(0,y,W,C);c.fillStyle='#d9dcef';for(let x=(g.t*20)%40-40;x<W;x+=40)c.fillRect(x,y+C/2-1,20,2)}
+   else{for(let i=0;i<16;i++){c.fillStyle=(i+r)%2?'#5fbf3f':'#52ad36';c.fillRect(i*C,y,C,C)}}
+   if(r===0){c.fillStyle='rgba(255,204,51,.35)';c.fillRect(0,y,W,C);txt(c,'FINISH',W/2,y+13,12,'#fff','center')}
+   if(L.type==='grass')L.gems.forEach(i=>{const cx=i*C+20,cy=y+20;c.fillStyle='#57e3c1';c.beginPath();c.moveTo(cx,cy-12);c.lineTo(cx+10,cy);c.lineTo(cx,cy+12);c.lineTo(cx-10,cy);c.fill();c.strokeStyle='#000';c.lineWidth=2;c.stroke()});
+   if(L.type==='road')for(const k of L.cars){c.fillStyle='#000';c.fillRect(k.x+3,y+9,k.w,26);c.fillStyle=k.col;c.fillRect(k.x,y+6,k.w,26);c.fillStyle='#bfe6ff';const wx=L.dir>0?k.x+k.w-22:k.x+6;c.fillRect(wx,y+10,16,18);c.fillStyle='#111';c.fillRect(k.x+8,y+30,12,6);c.fillRect(k.x+k.w-20,y+30,12,6)}});
+  drawBot(c,g.x*C+4,g.y*C+4,4);txt(c,'SCORE '+g.score+'  LV '+g.level,10,10,11)};return g}
+
+function mkMine(){const C=40,COLS=16;const g={score:0,over:false,t:0,depth:0,ore:0,x:8,y:1,rows:[],fall:0,hits:{},pops:[]};
+ const gen=r=>{const row=[],d=r-2;for(let i=0;i<COLS;i++){let v;if(r<2)v=0;else if(r===2)v=1;else{const q=Math.random(),lava=d>6?Math.min(.1,.02+d*.002):0,dia=d>12?.025:0,gold=d>3?.07:.02,stone=Math.min(.55,.12+d*.012);v=q<lava?6:q<lava+dia?5:q<lava+dia+gold?4:q<lava+dia+gold+stone?3:2}row.push(v)}return row};
+ const cell=(x,y)=>{while(g.rows.length<=y+12)g.rows.push(gen(g.rows.length));return x<0||x>=COLS?-1:g.rows[y][x]};
+ const HP={3:2,4:2,5:3};
+ const pop=(s,x,y,c)=>g.pops.push({s,x,y,c,t:1});
+ function dig(x,y){const v=cell(x,y);if(v<=0)return;const k=x+','+y;g.hits[k]=(g.hits[k]||0)+1;beep(260+v*60,.04);
+  if(g.hits[k]>=(HP[v]||1)){delete g.hits[k];g.rows[y][x]=0;if(v===4){g.ore+=3;pop('+3 gold',x,y,'#ffd23f');beep(1000,.08)}if(v===5){g.ore+=10;pop('+10 diamond',x,y,'#5ff2ff');beep(1300,.12)}}}
+ function step(dx,dy){const nx=g.x+dx,ny=g.y+dy,v=cell(nx,ny);if(v===-1)return;if(v===6){g.over=true;beep(120,.4);return}if(v===0){g.x=nx;g.y=ny}else dig(nx,ny)}
+ cell(0,0);
+ g.update=(dt,I)=>{g.t+=dt;const m=I.q.shift();if(m==='L')step(-1,0);else if(m==='R')step(1,0);else if(m==='D'||m==='U'&&false)step(0,1);
+  g.fall+=dt;if(g.fall>.09){g.fall=0;const b=cell(g.x,g.y+1);if(b===0)g.y++;else if(b===6){g.over=true;beep(120,.4)}}
+  g.depth=Math.max(g.depth,g.y-1);g.score=g.depth+g.ore;g.pops.forEach(p=>p.t-=dt);g.pops=g.pops.filter(p=>p.t>0)};
+ g.draw=c=>{const top=Math.max(0,g.y-3);c.fillStyle='#1a1626';c.fillRect(0,0,W,H);if(top<3){sky(c);c.fillStyle='#1a1626';c.fillRect(0,(3-top)*C,W,H)}
+  for(let r=top;r<top+9;r++)for(let i=0;i<COLS;i++){const v=cell(i,r);if(v>0)blk(c,i*C,(r-top)*C,v,g.t,g.hits[i+','+r])}
+  drawBot(c,g.x*C+4,(g.y-top)*C+8,4);
+  for(const p of g.pops){c.font='bold 15px Rubik, sans-serif';c.textAlign='center';c.fillStyle='#000';c.fillText(p.s,p.x*C+22,(p.y-top)*C-(1-p.t)*20+2);c.fillStyle=p.c;c.fillText(p.s,p.x*C+20,(p.y-top)*C-(1-p.t)*20)}
+  c.fillStyle='rgba(0,0,0,.55)';c.fillRect(6,6,250,30);txt(c,'DEPTH '+g.depth+'  ORE '+g.ore,14,15,11)};return g}
+function blk(c,x,y,v,t,dmg){const C=40;c.fillStyle={1:'#8a5a33',2:'#8a5a33',3:'#7c8494',4:'#7c8494',5:'#7c8494',6:'#ff6a00'}[v];c.fillRect(x,y,C,C);
+ if(v===1){c.fillStyle='#5fbf3f';c.fillRect(x,y,C,10);c.fillStyle='#3f8f2a';c.fillRect(x,y+10,C,3)}
+ if(v===6){c.fillStyle='#ffb000';for(let k=0;k<4;k++)c.fillRect(x+((k*11+t*30)%32),y+5+k*8,8,4);c.fillStyle='#c42a00';c.fillRect(x,y+C-6,C,6)}
+ else{c.fillStyle={1:'#6b4224',2:'#6b4224',3:'#5c6270',4:'#ffd23f',5:'#5ff2ff'}[v];const z=v>=4?7:5;[[6,16],[24,8],[14,28],[30,26]].forEach(([a,b])=>c.fillRect(x+a,y+b,z,z))}
+ c.fillStyle='rgba(0,0,0,.28)';c.fillRect(x+C-2,y,2,C);c.fillRect(x,y+C-2,C,2);
+ if(dmg){c.strokeStyle='#111';c.lineWidth=2;c.beginPath();c.moveTo(x+8,y+6);c.lineTo(x+20,y+20);c.lineTo(x+14,y+33);c.moveTo(x+20,y+20);c.lineTo(x+33,y+15);c.stroke()}}
+
+const WORDS=['color','margin','padding','border','font','width','height','display','flex','grid','top','left','float','gap','opacity','z-index'];
+function mkBreak(){const PY=H-26,PW=100,BW=70,BH=22,OX=19;const g={score:0,over:false,t:0,lives:3,px:W/2,ball:null,bricks:[],wave:1,cleared:0,spd:330};
+ const cols=['#ff5d5d','#ffa94d','#ffcc33','#5fbf3f','#4fb3ff'];
+ function wall(){g.bricks=[];for(let r=0;r<5;r++)for(let i=0;i<8;i++)g.bricks.push({x:OX+i*(BW+6),y:46+r*(BH+6),c:cols[r],w:pick(WORDS),on:true})}
+ const reset=()=>{g.ball={x:g.px,y:PY-9,vx:0,vy:0,stuck:true}};wall();reset();
+ g.update=(dt,I)=>{g.t+=dt;if(I.keys.L){g.px-=440*dt;I.px=null}if(I.keys.R){g.px+=440*dt;I.px=null}if(I.px!=null)g.px+=(I.px-g.px)*Math.min(1,dt*14);g.px=Math.max(PW/2,Math.min(W-PW/2,g.px));
+  const b=g.ball;if(b.stuck){b.x=g.px;b.y=PY-9;if(I.tap){b.stuck=false;const a=-Math.PI/2+(Math.random()-.5)*.8;b.vx=Math.cos(a)*g.spd;b.vy=Math.sin(a)*g.spd;beep(700,.04)}return}
+  const ox=b.x,oy=b.y;b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.x<7){b.x=7;b.vx=Math.abs(b.vx)}if(b.x>W-7){b.x=W-7;b.vx=-Math.abs(b.vx)}if(b.y<7){b.y=7;b.vy=Math.abs(b.vy)}
+  if(b.vy>0&&b.y+7>=PY&&b.y<PY+12&&Math.abs(b.x-g.px)<PW/2+6){const h=(b.x-g.px)/(PW/2);const a=-Math.PI/2+h*1.05;b.vx=Math.cos(a)*g.spd;b.vy=Math.sin(a)*g.spd;b.y=PY-7;beep(420,.03)}
+  for(const k of g.bricks){if(!k.on)continue;if(b.x+7>k.x&&b.x-7<k.x+BW&&b.y+7>k.y&&b.y-7<k.y+BH){k.on=false;g.score++;beep(820,.04);if(ox+7<=k.x||ox-7>=k.x+BW)b.vx=-b.vx;else b.vy=-b.vy;break}}
+  if(b.y>H+10){g.lives--;beep(150,.3);if(g.lives<=0)g.over=true;else reset()}
+  if(g.bricks.every(k=>!k.on)){g.cleared++;g.wave++;g.score+=10;g.spd*=1.12;wall();reset();beep(1200,.15)}};
+ g.draw=c=>{sky(c,'#141a3a','#232c5e');for(const k of g.bricks){if(!k.on)continue;c.fillStyle='#000';c.fillRect(k.x+3,k.y+3,BW,BH);c.fillStyle=k.c;c.fillRect(k.x,k.y,BW,BH);c.fillStyle='rgba(255,255,255,.3)';c.fillRect(k.x,k.y,BW,4);mono(c,k.w,k.x+BW/2,k.y+BH/2+1,11,'#111')}
+  c.fillStyle='#000';c.fillRect(g.px-PW/2+3,PY+3,PW,12);c.fillStyle='#e9ecff';c.fillRect(g.px-PW/2,PY,PW,12);c.fillStyle=S.skin;c.fillRect(g.px-PW/2,PY,PW,4);
+  const b=g.ball;c.fillStyle='#ffcc33';c.fillRect(b.x-7,b.y-7,14,14);c.fillStyle='#fff';c.fillRect(b.x-5,b.y-5,4,4);
+  txt(c,'SCORE '+g.score+'  WAVE '+g.wave,12,14,11);for(let i=0;i<3;i++){c.fillStyle=i<g.lives?'#ff5d5d':'#444';c.fillRect(W-30-i*26,12,18,16)}
+  if(b.stuck)startMsg(c,'SPACE / TAP TO LAUNCH')};return g}
+
+const GAMES=[
+ {id:'jump',name:'Byte Jump',desc:'Leap over bugs while the code speeds up.',ctrl:'Space, Up arrow or tap to jump',need:0,pad:'tap',act:'JUMP',make:mkJump,bid:'jump',test:g=>g.score>=25},
+ {id:'flap',name:'Flappy Bot',desc:'Flap through walls of div blocks.',ctrl:'Space, Up arrow or tap to flap',need:1,pad:'tap',act:'FLAP',make:mkFlap,bid:'flap',test:g=>g.score>=10},
+ {id:'catch',name:'Tag Catcher',desc:'Catch real HTML tags. Dodge the broken ones!',ctrl:'Left/Right arrows, drag or buttons',need:2,pad:'lr',make:mkCatch,bid:'catch',test:g=>g.score>=20},
+ {id:'hop',name:'Road Hop',desc:'Cross the data highway and grab gems.',ctrl:'Arrow keys / WASD or buttons',need:3,pad:'dir',make:mkHop,bid:'hop',test:g=>g.score>=30},
+ {id:'mine',name:'Block Miner',desc:'Dig deep for gold and diamonds. Watch out for lava!',ctrl:'Left, Right, Down to dig and move',need:4,pad:'dig',make:mkMine,bid:'mine',test:g=>g.depth>=30},
+ {id:'break',name:'Div Breaker',desc:'Smash the wall of CSS bricks.',ctrl:'Arrows or drag, Space or tap to launch',need:5,pad:'lrtap',act:'LAUNCH',make:mkBreak,bid:'break',test:g=>g.cleared>0}
+];
+
+/* ---------- helpers ---------- */
+const lvl=()=>1+Math.floor(S.xp/150);
+const passed=n=>!!(S.quests[n]&&S.quests[n].passed);
+const gameOpen=g=>S.all||g.need===0||passed(g.need);
+const questOpen=n=>S.all||n===1||passed(n-1);
+function toast(m,k=''){const d=document.createElement('div');d.className='toast '+k;d.textContent=m;$('#toasts').append(d);setTimeout(()=>d.remove(),3400)}
+function award(id){if(S.badges[id])return;S.badges[id]=1;const b=BADGES.find(x=>x[0]===id);toast('Badge unlocked: '+b[1],'b');beep(784,.1);setTimeout(()=>beep(1047,.15),110);save();log('badge',b[1],'')}
+/* results logging: rows queue in the browser and are sent when online */
+function row(ev,detail,score,name,group){return{name:name||S.name,group:group||S.group,event:ev,detail:String(detail),score:score===''||score==null?'':score,level:lvl(),xp:S.xp,badges:Object.keys(S.badges).length}}
+function log(ev,detail,score){if(!LOG_URL||!S.name)return;S.queue.push(row(ev,detail,score));if(S.queue.length>300)S.queue=S.queue.slice(-300);save();flush()}
+let flushing=false;
+async function flush(){if(flushing||!LOG_URL||!S.queue.length||!navigator.onLine)return;flushing=true;const batch=S.queue.slice(0,25);let ok=false;
+ try{await fetch(LOG_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(batch)});ok=true}catch(e){}
+ flushing=false;if(ok){S.queue.splice(0,batch.length);save();if(S.queue.length)setTimeout(flush,500)}}
+window.addEventListener('online',flush);
+function addXP(n){const b=lvl();S.xp+=n;if(lvl()>b){toast('Level up! You are now level '+lvl());beep(1200,.15)}if(lvl()>=5)award('lvl5')}
+function checkAll(){if(GAMES.every(gameOpen))award('all')}
+
+/* ---------- rendering ---------- */
+function renderStats(){$('#sLvl').textContent=lvl();$('#sXp').style.width=(S.xp%150)/1.5+'%';$('#sGem').textContent=S.gems;$('#sTime').textContent=fmt(S.time);const m=$('#mute');m.textContent=S.mute?'Sound off':'Sound on';m.setAttribute('aria-pressed',S.mute)}
+function renderHero(){const a=$('#heroAct');if(!S.name){a.innerHTML=`<form id="nameF" class="nf" novalidate><div><label for="nm">First name</label><input id="nm" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false"></div><div><label for="gp">Group</label><input id="gp" maxlength="6" list="gpl" autocomplete="off" autocapitalize="characters" placeholder="e.g. 8B"><datalist id="gpl">${GROUPS.map(g=>`<option value="${esc(g)}">`).join('')}</datalist></div><button class="btn">Start</button></form><p class="nmsg" id="nmMsg" role="alert"></p><p class="meta">Only your first name and group are saved, so your teacher can see your progress. Please don't type your surname.</p>`;return}
+ const nq=QUESTS.find(q=>!passed(q.n)&&questOpen(q.n));
+ a.innerHTML=`<p>Welcome, <b>${esc(S.name)}</b>${S.group?' ('+esc(S.group)+')':''}. Level ${lvl()} · ${Object.keys(S.badges).length} badges</p><div class="tl"><svg class="ic"><use href="#i-clock"/></svg><span class="px bigtime">${fmt(S.time)}</span><span class="meta">play time banked</span></div><div class="row"><button class="btn grn" data-tab="arcade">Play games</button>${nq?`<button class="btn" data-q="${nq.n}">Quest ${nq.n}: ${esc(nq.title)}</button>`:''}</div>`}
+function renderArcade(){const el=$('#arcade');el.innerHTML=GAMES.map(g=>{const open=gameOpen(g),q=QUESTS[g.need-1];return `<article class="card"><div class="thumb"><canvas width="640" height="360" data-thumb="${g.id}"></canvas>${open?'':`<div class="lk"><div><span class="px">LOCKED</span>Pass Quest ${g.need}: ${esc(q.title)}</div></div>`}</div><div class="bd"><h3>${g.name}</h3><p class="meta" style="color:var(--ink)">${g.desc}</p><p class="meta">${g.ctrl}</p><p class="meta">Best score: <b style="color:var(--gold)">${S.hi[g.id]||0}</b></p>${open?`<button class="btn grn" data-play="${g.id}" ${S.time<=0?'disabled':''}>${S.time<=0?'No time left: do a quest':'Play'}</button>`:`<button class="btn ghost" data-q="${g.need}" ${questOpen(g.need)?'':'disabled'}>Go to Quest ${g.need}</button>`}</div></article>`}).join('');
+ el.querySelectorAll('[data-thumb]').forEach(cv=>{const g=GAMES.find(x=>x.id===cv.dataset.thumb);try{const inst=g.make();inst.draw(cv.getContext('2d'))}catch(e){}})}
+function renderQuests(){$('#quests').innerHTML=QUESTS.map(q=>{const open=questOpen(q.n),st=S.quests[q.n]||{},best=st.best||0,stars=st.passed?(best===5?3:2):best>=3?1:0,game=GAMES.find(g=>g.need===q.n);
+ const reward=game?`Unlocks ${game.name}`:q.n===5?'Unlocks Skin Lab':q.boss?'Tag Champion badge':'Box Boss badge';
+ return `<article class="qc ${open?'':'locked'} ${st.passed?'done':''}"><div class="qnum">${q.n}</div><div><h3>${esc(q.title)}</h3><p class="meta">${esc(q.topics)}</p><p class="meta">Reward: ${reward}${st.passed?'':' + 5:00 play time'}</p><div class="stars" aria-label="${stars} of 3 stars">${[0,1,2].map(i=>`<svg class="${i<stars?'':'off'}"><use href="#i-star"/></svg>`).join('')}<span class="meta" style="margin-left:8px">Best ${best}/5</span></div><div class="row">${open?`<button class="btn ${st.passed?'ghost':''} sm" data-q="${q.n}">${st.passed?'Replay (+3:00)':'Start quest'}</button>`:`<span class="meta">Pass Quest ${q.n-1} first</span>`}</div></div></article>`}).join('')}
+function report(){return `Tag Craft Arcade progress\nPlayer: ${S.name||'-'} (${S.group||'-'})\nLevel ${lvl()} (${S.xp} XP) · Gems ${S.gems}\nQuests: ${QUESTS.map(q=>`Q${q.n} ${passed(q.n)?'passed':'not passed'} (best ${(S.quests[q.n]||{}).best||0}/5)`).join(', ')}\nBadges: ${Object.keys(S.badges).length}/${BADGES.length}\nBest scores: ${GAMES.map(g=>g.name+' '+(S.hi[g.id]||0)).join(', ')}`}
+function renderBadges(){const n=Object.keys(S.badges).length;$('#bcount').textContent=`You have ${n} of ${BADGES.length} badges.`;$('#badges').innerHTML=BADGES.map(([id,name,how,col,gl])=>`<div class="bdg ${S.badges[id]?'':'off'}"><div class="bic" style="background:${col}">${esc(gl)}</div><b>${esc(name)}</b><span>${esc(how)}</span></div>`).join('');$('#rep').textContent=report()}
+function renderLocker(){const c=$('#bcv').getContext('2d');c.fillStyle='#1d2550';c.fillRect(0,0,160,160);c.fillStyle='#5fbf3f';c.fillRect(0,128,160,8);c.fillStyle='#8a5a33';c.fillRect(0,136,160,24);drawBot(c,32,40,12);$('#botName').textContent=(S.name||'Your bot')+(S.hat?' in the '+HATS[S.hat].n:'');
+ $('#hats').innerHTML=[['','No hat',0],...Object.entries(HATS).map(([k,h])=>[k,h.n,h.cost])].map(([k,n,cost])=>{const own=!k||S.owned.includes(k),on=S.hat===k;return `<div class="hat"><canvas width="32" height="32" data-hat="${k}"></canvas><b style="font-size:14px">${n}</b>${own?`<button class="btn sm ${on?'grn':'ghost'}" data-wear="${k}">${on?'Wearing':'Wear'}</button>`:`<button class="btn sm" data-buy="${k}" ${S.gems<cost?'disabled':''}><svg class="ic"><use href="#i-gem"/></svg>${cost}</button>`}</div>`}).join('');
+ $('#hats').querySelectorAll('[data-hat]').forEach(cv=>{const x=cv.getContext('2d');drawBot(x,4,10,3,S.skin,cv.dataset.hat)});
+ const sl=$('#skinLab');if(!passed(5)&&!S.all){sl.innerHTML=`<h3>Skin Lab</h3><p class="meta">Locked. Pass Quest 5: CSS Basics to recolour your bot with real CSS.</p>`;return}
+ sl.innerHTML=`<h3>Skin Lab</h3><p class="meta">Type any CSS colour: a name like <b>tomato</b>, a hex code like <b>#ff8800</b>, or <b>rgb(0, 200, 150)</b>.</p><pre class="code" id="skCode">.bot { color: ${esc(S.skin)}; }</pre><form id="skinF" class="row"><label for="sk" class="sr">CSS colour</label><input id="sk" value="${esc(S.skin)}" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1 1 160px;width:auto"><button class="btn sm">Apply</button></form><p class="meta" id="skMsg"></p>`}
+function renderAll(){renderStats();renderHero();renderArcade();renderQuests();renderBadges();renderLocker();drawScene()}
+function drawScene(){const c=$('#hcv').getContext('2d');sky(c,'#141a3a','#3d4f9a');c.fillStyle='#e9ecff';c.fillRect(520,40,40,40);c.fillStyle='#c9cdea';c.fillRect(528,52,8,8);c.fillRect(544,64,6,6);
+ c.fillStyle='#26306a';[[0,210,180,80],[150,180,140,110],[300,220,200,70],[460,190,180,100]].forEach(([x,y,w,h])=>c.fillRect(x,y,w,h));
+ ground(c,280,0);[[360,150,'<h1>'],[250,200,'<p>'],[575,170,'{ }']].forEach(([x,y,s])=>{c.fillStyle='#000';c.fillRect(x+4,y+4,56,32);c.fillStyle='#7c8494';c.fillRect(x,y,56,32);c.fillStyle='rgba(255,255,255,.2)';c.fillRect(x,y,56,4);mono(c,s,x+28,y+17,14,'#fff')});
+ for(let i=0;i<4;i++)blk(c,440+i*40-40,240,i===2?4:3,0,0);drawBot(c,452,160,10)}
+
+/* ---------- tabs ---------- */
+function showTab(t){document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t);document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));if(t==='badges')renderBadges()}
+
+/* ---------- quiz ---------- */
+let Q=null,pvT=0;const qbox=$('#qbox');
+function openQuest(n){if(!S.name){toast('Type your gamer tag first!');const i=$('#nm');i&&i.focus();window.scrollTo({top:0});return}if(!questOpen(n))return;const q=QUESTS[n-1];Q={q,items:shuffle(q.pool.slice()).slice(0,5),i:0,score:0,res:[]};$('#qov').hidden=false;document.body.style.overflow='hidden';renderQ()}
+function closeQuest(){$('#qov').hidden=true;document.body.style.overflow='';Q=null;renderAll()}
+function renderQ(){const it=Q.items[Q.i];Q.tries=0;Q.done=false;
+ let h=`<div class="qhead"><span class="px qn">Quest ${Q.q.n}: ${esc(Q.q.title)} · Question ${Q.i+1}/5</span><button class="x" data-close aria-label="Close quest">✕</button></div><div class="pips">${Q.items.map((_,k)=>`<i class="${k<Q.i?(Q.res[k]?'ok':'no'):k===Q.i?'on':''}"></i>`).join('')}</div><p class="qq">${esc(it.q)}</p>${it.code?`<pre class="code">${esc(it.code)}</pre>`:''}`;
+ if(it.t==='mc')h+=`<div class="opts">${shuffle(it.o.map((s,k)=>({s,k}))).map(o=>`<button class="opt" data-k="${o.k}">${esc(o.s)}</button>`).join('')}</div>`;
+ else if(it.t==='fill')h+=`<form class="fillf" id="ff"><label for="fi">Type what goes in the gap ___</label><div class="row"><input id="fi" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn">Check</button></div></form>`;
+ else h+=`<div class="build"><div><label for="ta">Your code</label><textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(it.start)}</textarea></div><div><span class="lab">Live preview</span><iframe id="pv" sandbox="allow-same-origin" title="Live preview of your code"></iframe></div></div><div class="row"><button class="btn" id="bchk">Check my code</button><button class="btn ghost sm" id="bhint">Show hint</button></div>`;
+ h+=`<div id="fb" class="fb" aria-live="polite"></div>`;qbox.innerHTML=h;
+ if(it.t==='mc')qbox.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(Q.done)return;const ok=b.dataset.k==='0';qbox.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(x.dataset.k==='0')x.classList.add('right')});if(!ok)b.classList.add('wrong');answer(ok)});
+ else if(it.t==='fill'){const fi=$('#fi');fi.focus();$('#ff').onsubmit=e=>{e.preventDefault();if(Q.done||!fi.value.trim())return;const v=fi.value.toLowerCase().replace(/[<>\s"'=]/g,'');fi.disabled=true;answer(it.a.includes(v))}}
+ else{const ta=$('#ta'),pv=$('#pv');let n=0;const upd=()=>{pv.srcdoc=ta.value+'<!--'+(n++)+'-->'};upd();ta.focus();
+  ta.addEventListener('input',()=>{clearTimeout(pvT);pvT=setTimeout(upd,300)});
+  ta.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('  ',s,ta.selectionEnd,'end');ta.dispatchEvent(new Event('input'))}});
+  $('#bhint').onclick=()=>{$('#fb').innerHTML=`<div class="bad" style="background:#3a3f6e">Hint: <code>${esc(it.hint)}</code></div>`};
+  $('#bchk').onclick=()=>{if(Q.done)return;clearTimeout(pvT);const raw=ta.value;pv.onload=()=>{pv.onload=null;let ok=false;try{const d=pv.contentDocument||new DOMParser().parseFromString(raw,'text/html');ok=!!it.check(d,pv.contentWindow,raw)}catch(e){ok=false}
+   if(ok){ta.readOnly=true;answer(true)}else{Q.tries++;if(Q.tries<2){$('#fb').innerHTML=`<div class="bad"><b>Not quite yet.</b> Check your spelling and closing tags. Hint: <code>${esc(it.hint)}</code> You have one more try.</div>`;beep(220,.12)}else{ta.readOnly=true;answer(false)}}};pv.srcdoc=raw+'<!--c'+(n++)+'-->'}}}
+function answer(ok){if(Q.done)return;Q.done=true;Q.res[Q.i]=ok;const it=Q.items[Q.i];
+ if(ok){Q.score++;S.streak++;beep(660,.06);setTimeout(()=>beep(990,.08),70);if(it.t==='build')award('build')}else{S.streak=0;beep(180,.2)}
+ if(S.streak>=10)award('fire');
+ const ans=!ok?(it.t==='mc'?`Answer: <code>${esc(it.o[0])}</code>. `:it.t==='fill'?`Answer: <code>${esc(it.a[0])}</code>. `:`One answer: <code>${esc(it.hint)}</code>. `):'';
+ $('#fb').innerHTML=`<div class="${ok?'good':'bad'}"><b>${ok?'Correct!':'Not quite.'}</b> ${ans}${esc(it.e)}</div><button class="btn" id="qnext">${Q.i<4?'Next question':'See results'}</button>`;
+ const nb=$('#qnext');nb.focus();nb.onclick=()=>{Q.i++;if(Q.i<5)renderQ();else results()};save()}
+function results(){const n=Q.q.n,sc=Q.score,ok=sc>=4,prev=S.quests[n]||{},first=ok&&!prev.passed,msg=[];
+ if(ok){const b=S.time;S.time=Math.min(CAP,S.time+(first?300:180));const got=S.time-b;msg.push(got>0?`+${fmt(got)} play time`:'Time bank is full (10:00 max)');S.gems+=sc*4;msg.push(`+${sc*4} gems`);addXP(sc*20);msg.push(`+${sc*20} XP`);
+  S.quests[n]={passed:true,best:Math.max(sc,prev.best||0)};if(first){const g=GAMES.find(x=>x.need===n);if(g)msg.push('New game unlocked: '+g.name);if(n===5)msg.push('Skin Lab unlocked in your Locker')}
+  award('hello');if(sc===5)award('flaw');if(n===5)award('style');if(n===6)award('box');if(n===7)award('champ')}
+ else{S.quests[n]={passed:!!prev.passed,best:Math.max(sc,prev.best||0)};addXP(sc*5);msg.push(`+${sc*5} XP`)}
+ checkAll();save();renderStats();log('quest',`Q${n} ${Q.q.title}: ${ok?'passed':'not passed'}`,sc);
+ const nq=QUESTS[n];qbox.innerHTML=`<div class="res"><span class="px qn">Quest ${n}: ${esc(Q.q.title)}</span><span class="px big">${sc}/5</span><p class="qq" style="margin:0">${ok?(sc===5?'Flawless!':'Quest passed!'):'So close. You need 4 out of 5.'}</p><ul>${msg.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>${ok?'':'<p class="meta">Try again for a fresh set of questions.</p>'}<div class="row c">${ok?`<button class="btn grn" data-goarc>Play a game</button>${nq&&questOpen(nq.n)?`<button class="btn" data-q="${nq.n}">Next: Quest ${nq.n}</button>`:''}`:`<button class="btn" data-q="${n}">Try again</button>`}<button class="btn ghost" data-close>Close</button></div></div>`}
+
+/* ---------- game engine ---------- */
+const cv=$('#gcv'),cx=cv.getContext('2d');let G=null,cur=null,raf=0,last=0,running=false,sess=0,acc=0;const I={keys:{},q:[],tap:false,px:null};
+function openGame(id){const g=GAMES.find(x=>x.id===id);if(!g||!gameOpen(g))return;if(S.time<=0){toast('No play time left. Pass a quest to earn more!');showTab('quests');return}
+ cur=g;$('#gname').textContent=g.name;$('#ghelp').textContent=g.ctrl;buildPad(g);$('#gov').hidden=false;document.body.style.overflow='hidden';sess=Math.min(SESSION,S.time);startRun()}
+function startRun(){G=cur.make();running=true;I.q=[];I.tap=false;I.keys={};$('#gover').hidden=true;last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);cv.focus&&cv.focus()}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(running&&!G.over){G.update(dt,I);if(G.started!==false||cur.id==='catch'||cur.id==='hop'||cur.id==='mine'||cur.id==='break'){S.time=Math.max(0,S.time-dt);sess-=dt;acc+=dt;if(acc>2){acc=0;save()}}
+  if(G.over)finish('over');else if(sess<=0||S.time<=0)finish('time')}
+ I.tap=false;G.draw(cx);$('#gscore').textContent=Math.floor(G.score);$('#gtime').textContent=fmt(Math.min(sess,S.time));if(!$('#gov').hidden)raf=requestAnimationFrame(loop)}
+function finish(reason){if(G.done)return;G.done=true;running=false;const sc=Math.floor(G.score),id=cur.id,nb=sc>(S.hi[id]||0);if(nb)S.hi[id]=sc;const gem=Math.min(10,Math.floor(sc/5))+(G.gems||0);S.gems+=gem;addXP(Math.min(30,Math.floor(sc/2)));if(cur.test(G))award(cur.bid);save();renderStats();log('game',cur.name,sc);
+ const timeUp=reason==='time',left=S.time>0;const go=$('#gover');
+ go.innerHTML=`<div><p class="px" style="font-size:clamp(14px,3vw,22px);color:${timeUp?'#ffcc33':'#ff5d5d'}">${timeUp?"Time's up!":'Game over'}</p><p style="font-size:18px">Score <b>${sc}</b> · Best <b>${S.hi[id]||0}</b>${nb&&sc>0?' · <b style="color:#ffcc33">New best!</b>':''}</p><p class="meta">+${gem} gems · ${fmt(S.time)} play time left</p><div class="row c">${left&&!timeUp?`<button class="btn grn" id="gAgain">Play again</button>`:''}${left&&timeUp?`<button class="btn grn" id="gNew">New 5-minute game</button>`:''}${!left?`<button class="btn" id="gEarn">Earn more time</button>`:''}<button class="btn ghost" id="gX">Exit</button></div></div>`;go.hidden=false;
+ const a=$('#gAgain'),nw=$('#gNew'),e=$('#gEarn');a&&(a.onclick=()=>{if(sess<=0)sess=Math.min(SESSION,S.time);startRun()});nw&&(nw.onclick=()=>{sess=Math.min(SESSION,S.time);startRun()});e&&(e.onclick=()=>{exitGame();showTab('quests');window.scrollTo({top:0})});$('#gX').onclick=exitGame;(a||nw||e||$('#gX')).focus()}
+function exitGame(){if(G&&!G.done&&G.score>0)finish('over');running=false;cancelAnimationFrame(raf);$('#gov').hidden=true;document.body.style.overflow='';save();renderAll()}
+function buildPad(g){const p=$('#pad');const b=(d,l,lab)=>`<button data-d="${d}" aria-label="${lab}">${l}</button>`;let h='';
+ if(g.pad==='tap')h=`<button class="act" data-d="T">${g.act}</button>`;
+ else if(g.pad==='lr')h=b('L','◀','Left')+b('R','▶','Right');
+ else if(g.pad==='lrtap')h=b('L','◀','Left')+`<button class="act" data-d="T">${g.act}</button>`+b('R','▶','Right');
+ else if(g.pad==='dig')h=b('L','◀','Left')+b('D','▼','Dig down')+b('R','▶','Right');
+ else h=b('L','◀','Left')+b('U','▲','Up')+b('D','▼','Down')+b('R','▶','Right');
+ p.innerHTML=h;p.querySelectorAll('button').forEach(x=>{const d=x.dataset.d;const dn=e=>{e.preventDefault();if(d==='T')I.tap=true;else{I.keys[d]=true;I.q.push(d);I.px=null}};const up=()=>{I.keys[d]=false};x.addEventListener('pointerdown',dn);['pointerup','pointerleave','pointercancel'].forEach(ev=>x.addEventListener(ev,up))})}
+const cpos=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left)*W/r.width};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();I.tap=true;I.px=cpos(e)});
+cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)I.px=cpos(e)});
+const KM={ArrowLeft:'L',a:'L',A:'L',ArrowRight:'R',d:'R',D:'R',ArrowUp:'U',w:'U',W:'U',ArrowDown:'D',s:'D',S:'D'};
+window.addEventListener('keydown',e=>{if($('#gov').hidden)return;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();if(e.key==='Escape'){exitGame();return}
+ if(e.key===' '||((cur.pad==='tap')&&(e.key==='ArrowUp'||e.key==='w'))){if(!e.repeat)I.tap=true;return}const d=KM[e.key];if(d){I.keys[d]=true;I.px=null;if(!e.repeat||cur.id==='mine')I.q.push(d);if(I.q.length>3)I.q.shift()}});
+window.addEventListener('keyup',e=>{const d=KM[e.key];if(d)I.keys[d]=false});
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-tab],[data-q],[data-play],[data-close],[data-goarc],[data-buy],[data-wear]');if(!t)return;
+ if(t.dataset.tab){showTab(t.dataset.tab);if(t.closest('.hero'))document.querySelector('main').scrollIntoView({behavior:'smooth'})}
+ else if(t.dataset.q){if(Q)Q=null;openQuest(+t.dataset.q)}
+ else if(t.dataset.play)openGame(t.dataset.play);
+ else if(t.hasAttribute('data-close'))closeQuest();
+ else if(t.hasAttribute('data-goarc')){closeQuest();showTab('arcade')}
+ else if(t.dataset.buy){const k=t.dataset.buy,h=HATS[k];if(S.gems>=h.cost&&!S.owned.includes(k)){S.gems-=h.cost;S.owned.push(k);S.hat=k;award('shop');beep(1000,.1);save();renderAll()}}
+ else if(t.dataset.wear!==undefined){S.hat=t.dataset.wear;save();renderAll()}});
+document.addEventListener('submit',e=>{if(e.target.id==='nameF'){e.preventDefault();const raw=$('#nm').value.trim(),gp=$('#gp').value.trim().toUpperCase().replace(/\s+/g,''),msg=$('#nmMsg');
+  if(!raw){msg.textContent='Type your first name.';$('#nm').focus();return}
+  if(/\s/.test(raw)){msg.textContent='Just your first name, please. No surname.';$('#nm').focus();return}
+  if(!/^[\p{L}'-]{1,20}$/u.test(raw)){msg.textContent='Use letters only for your first name.';$('#nm').focus();return}
+  if(!/^[A-Z0-9-]{1,6}$/.test(gp)){msg.textContent='Type your group, for example 8B.';$('#gp').focus();return}
+  S.name=raw.charAt(0).toUpperCase()+raw.slice(1).toLowerCase();S.group=gp;save();log('join','Started Tag Craft Arcade','');renderAll();toast('Welcome, '+S.name+'! Start with Quest 1 or play Byte Jump.')}
+ if(e.target.id==='skinF'){e.preventDefault();const v=$('#sk').value.trim();if(v&&window.CSS&&CSS.supports('color',v)){S.skin=v;award('skin');save();renderAll();const m=$('#skMsg');m&&(m.textContent='Nice! Your bot is now '+v+'.')}else{$('#skMsg').textContent='That is not a valid CSS colour. Check the spelling, or start hex codes with #.'}}
+ if(e.target.id==='pinF'){e.preventDefault();if($('#pin').value===PIN){$('#tctl').hidden=false;$('#pinMsg').textContent='Teacher controls unlocked on this device.'}else $('#pinMsg').textContent='Wrong PIN.'}});
+$('#mute').onclick=()=>{S.mute=!S.mute;save();renderStats()};
+$('#copyRep').onclick=async()=>{try{await navigator.clipboard.writeText(report());$('#copyMsg').textContent='Copied!'}catch(e){$('#copyMsg').textContent='Copy failed. Select the text above and copy it.'}};
+$('#tAll').onclick=()=>{S.all=true;save();renderAll();toast('All games and quests unlocked')};
+$('#tTime').onclick=()=>{S.time=Math.min(CAP,S.time+300);save();renderAll();toast('+5:00 play time')};
+let rs=0;$('#tReset').onclick=()=>{if(!rs){rs=1;$('#tReset').textContent='Tap again to confirm reset';setTimeout(()=>{rs=0;$('#tReset').textContent='Reset this device'},4000);return}const m=S.mute;S=def();S.mute=m;save();rs=0;$('#tReset').textContent='Reset this device';renderAll();showTab('quests');toast('Progress reset')};
+$('#tTest').onclick=()=>{if(!LOG_URL){toast('No sheet link set yet: add LOG_URL in the file');return}S.queue.push(row('test','Teacher test row','', 'TEST','TEST'));save();flush();toast('Test row sent. Check your Google Sheet.')};
+const ls=$('#logSt');ls.textContent=LOG_URL?(/claude\.ai|claudeusercontent/.test(location.hostname)?'Results logging is set up, but the Claude preview blocks it. Use the hosted copy or the HTML file.':`Results logging is ON. ${S.queue.length} row(s) waiting to send.`):'Results logging is OFF. Paste your Google Apps Script link into LOG_URL at the top of the script to turn it on.';
+flush();
+$('#qov').addEventListener('keydown',e=>{if(e.key==='Escape')closeQuest()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+
+renderAll();showTab(Object.keys(S.quests).length?'arcade':'quests');
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{renderArcade();drawScene()});
+}
+</script>
+</body>
+</html>
